@@ -59,6 +59,8 @@ struct SettingsView: View {
                 }
             }
             
+            Toggle(L("settings.hold_to_record", "Hold to Record (Push-to-Talk)"), isOn: $controller.settings.holdToRecordEnabled)
+            
             Toggle(L("settings.read_aloud", "Read Aloud After Pasting"), isOn: $controller.settings.readAloudEnabled)
         }
         .onChange(of: controller.settings) { _, _ in

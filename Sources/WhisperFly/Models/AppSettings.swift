@@ -10,6 +10,7 @@ struct AppSettings: Codable, Sendable, Equatable {
     enum HotkeyPreset: String, Codable, Sendable, CaseIterable {
         case cmdShiftSpace = "⌘⇧Space"
         case ctrlOptSpace = "⌃⌥Space"
+        case rightOpt = "Right ⌥"
     }
     
     enum AudioSource: String, Codable, Sendable, CaseIterable {
@@ -29,6 +30,7 @@ struct AppSettings: Codable, Sendable, Equatable {
     var geminiRewriteEnabled: Bool = true
     var rewriteMode: RewriteMode = .cleanup
     var hotkey: HotkeyPreset = .cmdShiftSpace
+    var holdToRecordEnabled: Bool = false
     var maxRecordingSeconds: Int = 120
     var pasteDelayMs: Int = 120
     var groqApiKey: String = ""

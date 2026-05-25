@@ -173,7 +173,7 @@ final class AppController: ObservableObject {
             }
         }
         do {
-            try hotkeyMonitor.register()
+            try hotkeyMonitor.register(preset: settings.hotkey)
         } catch {
             self.errorMessage = "Hotkey registration failed: \(error.localizedDescription)"
         }
@@ -213,18 +213,28 @@ final class AppController: ObservableObject {
     // MARK: - Recording Pipeline
 
     private func hotkeyPressed() {
-        switch status {
-        case .idle:
-            startRecording()
-        case .recording:
-            finishRecording()
-        default:
-            break
+        if settings.holdToRecordEnabled {
+            if status == .idle {
+                startRecording()
+            }
+        } else {
+            switch status {
+            case .idle:
+                startRecording()
+            case .recording:
+                finishRecording()
+            default:
+                break
+            }
         }
     }
 
     private func hotkeyReleased() {
-        // Toggle mode: do nothing on release
+        if settings.holdToRecordEnabled {
+            if status == .recording {
+                finishRecording()
+            }
+        }
     }
 
     func startRecording() {
@@ -611,10 +621,20 @@ final class AppController: ObservableObject {
     // MARK: - Settings
 
     func saveSettings() {
+        let oldHotkey = settingsStore.load().hotkey
+        
         settingsStore.save(settings)
         pasteService = PasteService(pasteDelayMs: settings.pasteDelayMs)
         audioService.configure(maxRecordingSeconds: settings.maxRecordingSeconds)
         systemAudioService.configure(maxRecordingSeconds: settings.maxRecordingSeconds)
+        
+        if oldHotkey != settings.hotkey {
+            do {
+                try hotkeyMonitor.register(preset: settings.hotkey)
+            } catch {
+                errorMessage = "Hotkey registration failed: \(error.localizedDescription)"
+            }
+        }
     }
 
     func dismissError() {

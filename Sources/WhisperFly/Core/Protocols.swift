@@ -52,7 +52,7 @@ protocol AudioCapturing: Sendable {
 }
 
 protocol HotkeyMonitoring: Sendable {
-    func register() throws
+    func register(preset: AppSettings.HotkeyPreset) throws
     func unregister()
     var onPress: (@Sendable () -> Void)? { get set }
     var onRelease: (@Sendable () -> Void)? { get set }
