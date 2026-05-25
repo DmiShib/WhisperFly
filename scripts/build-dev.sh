@@ -54,7 +54,10 @@ chmod +x "$APP_BINARY"
 echo "==> Re-signing app bundle with stable designated requirement..."
 "$SIGN_APP_SCRIPT" \
     --app "$APP_BUNDLE" \
-    --entitlements "$ENTITLEMENTS"
+    --entitlements "$ENTITLEMENTS" || {
+        echo "WARN: sign-app.sh failed (likely no certificate). Falling back to ad-hoc signing..."
+        codesign --force --sign "-" --entitlements "$ENTITLEMENTS" --options runtime "$APP_BUNDLE"
+    }
 
 echo ""
 echo "Build complete!"

@@ -44,10 +44,8 @@ if [[ -n "$DEVELOPER_IDENTITY" ]]; then
     --identity "$DEVELOPER_IDENTITY" \
     --require-distribution
 else
-  echo "WARN: No Developer ID Application certificate found. Falling back to Apple Development signing for this release."
-  "$SIGN_APP_SCRIPT" \
-    --app "$BUILD_DIR/$APP_NAME" \
-    --entitlements "$ENTITLEMENTS"
+  echo "WARN: No Developer ID Application certificate found. Falling back to ad-hoc signing for this release."
+  codesign --force --sign "-" --entitlements "$ENTITLEMENTS" --options runtime "$BUILD_DIR/$APP_NAME"
 fi
 
 rm -f "$REPO_ROOT/$DMG_NAME"
