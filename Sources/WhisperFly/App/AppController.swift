@@ -431,14 +431,17 @@ final class AppController: ObservableObject {
                 if let app = targetApp, !app.isTerminated {
                     let frontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
                     log.info("Target PID=\(app.processIdentifier), frontmost PID=\(frontPID ?? -1)")
-                    app.activate()
-                    // Wait for activation to settle — 200ms minimum.
-                    try? await Task.sleep(for: .milliseconds(200))
-                    // Verify activation succeeded; retry once if needed.
-                    if NSWorkspace.shared.frontmostApplication?.processIdentifier != app.processIdentifier {
-                        log.warning("First activate() didn't take, retrying...")
+                    
+                    if frontPID != app.processIdentifier {
                         app.activate()
+                        // Wait for activation to settle — 200ms minimum.
                         try? await Task.sleep(for: .milliseconds(200))
+                        // Verify activation succeeded; retry once if needed.
+                        if NSWorkspace.shared.frontmostApplication?.processIdentifier != app.processIdentifier {
+                            log.warning("First activate() didn't take, retrying...")
+                            app.activate()
+                            try? await Task.sleep(for: .milliseconds(200))
+                        }
                     }
                 } else {
                     log.warning("No valid targetApp, pasting to whatever is frontmost")

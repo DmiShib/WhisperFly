@@ -15,16 +15,11 @@ final class PasteService: TextInjector, Sendable {
     func insert(text: String, targetPID: pid_t? = nil) throws -> InsertResult {
         log.info("insert() called, text length=\(text.count), targetPID=\(targetPID.map { String($0) } ?? "nil")")
 
-        // Quick check: is accessibility actually working right now?
-        let axWorking = Self.isAccessibilityWorking()
-        log.info("Accessibility working: \(axWorking)")
-
-        if axWorking, tryAccessibilityInsert(text) {
-            log.info("✅ Accessibility insert succeeded")
-            return .accessibility
-        }
-
-        log.info("Accessibility insert \(axWorking ? "failed" : "unavailable"), falling back to clipboard")
+        // Accessibility inserts (kAXValueAttribute) are fundamentally broken in many Electron 
+        // apps like Obsidian, Chrome, and Antigravity IDE. They report success but mangle 
+        // line breaks or do nothing at all.
+        // We will always use clipboardInsert (Cmd+V) because it behaves natively everywhere.
+        
         try clipboardInsert(text, targetPID: targetPID)
         return .clipboard
     }
@@ -51,78 +46,39 @@ final class PasteService: TextInjector, Sendable {
             return false
         }
 
-        // Verify the focused element is actually a text input by checking its role.
-        var roleRef: CFTypeRef?
-        AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleRef)
-        let role = roleRef as? String ?? ""
-        log.info("Focused element role: \(role)")
+        var valueObject: CFTypeRef?
+        var rangeObject: CFTypeRef?
+        let valueStatus = AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &valueObject)
+        let rangeStatus = AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeObject)
 
-        // Only proceed with AX insert for known text input roles.
-        let textRoles: Set<String> = [
-            kAXTextFieldRole as String,
-            kAXTextAreaRole as String,
-            kAXComboBoxRole as String,
-            "AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"
-        ]
-        guard textRoles.contains(role) else {
-            log.info("Focused element role '\(role)' is not a text input — skipping AX insert")
-            return false
-        }
-
-        // Try the simple kAXSelectedTextAttribute approach first — it works on
-        // most standard text fields and correctly replaces the selection / inserts
-        // at the caret without us having to splice strings.
-        if trySelectedTextInsert(element, text: text) {
-            log.info("✅ kAXSelectedTextAttribute insert succeeded")
-            return true
-        }
-
-        // Full splice approach: read value + range, replace, write back.
-        var valueRef: CFTypeRef?
-        var rangeRef: CFTypeRef?
-        let valueStatus = AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &valueRef)
-        let rangeStatus = AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeRef)
-
-        guard valueStatus == .success,
-              rangeStatus == .success,
-              let currentValue = valueRef as? String else {
+        guard valueStatus == .success, rangeStatus == .success, let currentValue = valueObject as? String, let rangeValue = rangeObject else {
             log.warning("Cannot read value/range (value=\(valueStatus.rawValue), range=\(rangeStatus.rawValue))")
             return false
         }
 
-        let range = selectedTextRange(from: rangeRef)
-        guard let range else {
+        var range = CFRange()
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range) else {
             log.warning("Cannot parse selection range")
             return false
         }
 
         let nsValue = currentValue as NSString
         let replacementRange = NSRange(location: range.location, length: range.length)
-        guard replacementRange.location != NSNotFound,
-              replacementRange.location <= nsValue.length,
-              replacementRange.location + replacementRange.length <= nsValue.length else {
-            log.warning("Range out of bounds: loc=\(range.location) len=\(range.length) value.len=\(nsValue.length)")
+        guard replacementRange.location != NSNotFound, replacementRange.location <= nsValue.length else {
+            log.warning("Range out of bounds")
             return false
         }
 
         let updated = nsValue.replacingCharacters(in: replacementRange, with: text)
-        let setValueStatus = AXUIElementSetAttributeValue(
-            element, kAXValueAttribute as CFString, updated as CFTypeRef
-        )
+        let setValueStatus = AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, updated as CFTypeRef)
         guard setValueStatus == .success else {
-            log.warning("kAXValueAttribute set failed: \(setValueStatus.rawValue)")
+            log.warning("kAXValueAttribute set failed")
             return false
         }
 
-        // Reposition cursor to end of inserted text.
-        var newRange = CFRange(
-            location: replacementRange.location + (text as NSString).length,
-            length: 0
-        )
+        var newRange = CFRange(location: replacementRange.location + (text as NSString).length, length: 0)
         if let newRangeValue = AXValueCreate(.cfRange, &newRange) {
-            AXUIElementSetAttributeValue(
-                element, kAXSelectedTextRangeAttribute as CFString, newRangeValue
-            )
+            AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, newRangeValue)
         }
 
         log.info("✅ kAXValueAttribute splice succeeded")
@@ -152,25 +108,6 @@ final class PasteService: TextInjector, Sendable {
         return range
     }
 
-    /// Simpler fallback: sets kAXSelectedTextAttribute directly (replaces selection / inserts at caret).
-    private func trySelectedTextInsert(_ element: AXUIElement, text: String) -> Bool {
-        var hasValue: DarwinBoolean = false
-        let isSettable = AXUIElementIsAttributeSettable(
-            element, kAXSelectedTextAttribute as CFString, &hasValue
-        )
-        guard isSettable == .success, hasValue.boolValue else {
-            log.info("kAXSelectedTextAttribute not settable")
-            return false
-        }
-        let setResult = AXUIElementSetAttributeValue(
-            element, kAXSelectedTextAttribute as CFString, text as CFTypeRef
-        )
-        if setResult != .success {
-            log.warning("kAXSelectedTextAttribute set failed: \(setResult.rawValue)")
-        }
-        return setResult == .success
-    }
-
     // MARK: - Clipboard Insert
 
     /// Paste via clipboard + simulated Cmd+V. Always targets the specific PID when
@@ -179,15 +116,14 @@ final class PasteService: TextInjector, Sendable {
         log.info("clipboardInsert: text length=\(text.count), pid=\(targetPID.map { String($0) } ?? "nil")")
         let pasteboard = NSPasteboard.general
 
-        // Snapshot ALL pasteboard item types so we restore rich content (images, RTF, etc.)
-        let originalItems: [[NSPasteboard.PasteboardType: Data]] = pasteboard.pasteboardItems?.compactMap { item in
+        let originalItems = pasteboard.pasteboardItems?.compactMap { item -> [NSPasteboard.PasteboardType: Data] in
             var snapshot: [NSPasteboard.PasteboardType: Data] = [:]
             for type in item.types {
                 if let data = item.data(forType: type) {
                     snapshot[type] = data
                 }
             }
-            return snapshot.isEmpty ? nil : snapshot
+            return snapshot
         } ?? []
 
         pasteboard.clearContents()
@@ -196,30 +132,7 @@ final class PasteService: TextInjector, Sendable {
                           userInfo: [NSLocalizedDescriptionKey: "Unable to write text to clipboard."])
         }
 
-        var posted = false
-
-        // Try CGEvent first — this is the most reliable when accessibility is granted.
-        if let src = CGEventSource(stateID: .combinedSessionState) {
-            let keyDown = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true)   // kVK_ANSI_V
-            let keyUp   = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false)
-            keyDown?.flags = .maskCommand
-            keyUp?.flags   = .maskCommand
-
-            if let pid = targetPID {
-                log.info("Posting Cmd+V to PID \(pid)")
-                keyDown?.postToPid(pid)
-                keyUp?.postToPid(pid)
-            } else {
-                log.info("Posting Cmd+V to HID tap")
-                keyDown?.post(tap: .cghidEventTap)
-                keyUp?.post(tap: .cghidEventTap)
-            }
-            posted = true
-        }
-
-        // If CGEventSource creation failed (no accessibility), use AppleScript keystroke
-        // which goes through System Events and may work with just Automation permission.
-        if !posted {
+        guard let source = CGEventSource(stateID: .combinedSessionState) else {
             log.info("CGEventSource unavailable, using AppleScript Cmd+V fallback")
             let script = NSAppleScript(source: """
                 tell application "System Events" to keystroke "v" using command down
@@ -231,12 +144,21 @@ final class PasteService: TextInjector, Sendable {
             } else {
                 log.info("✅ AppleScript Cmd+V sent")
             }
+            return
         }
 
-        // Restore clipboard after the paste has been consumed.
+        let commandDown = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: true)
+        commandDown?.flags = .maskCommand
+        let commandUp = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: false)
+        commandUp?.flags = .maskCommand
+        
+        commandDown?.post(tap: .cghidEventTap)
+        commandUp?.post(tap: .cghidEventTap)
+        log.info("Posted Cmd+V via .cghidEventTap (qwenwishper style)")
+
         let delay = pasteDelayMs
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delay + 200)) {
-            guard !originalItems.isEmpty else { return }
+            if originalItems.isEmpty { return }
             pasteboard.clearContents()
             for snapshot in originalItems {
                 let item = NSPasteboardItem()
@@ -246,6 +168,6 @@ final class PasteService: TextInjector, Sendable {
                 pasteboard.writeObjects([item])
             }
         }
-        log.info("✅ clipboardInsert completed, restore scheduled in \(delay + 200)ms")
+        log.info("✅ clipboardInsert completed, restore scheduled")
     }
 }
