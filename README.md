@@ -9,6 +9,12 @@
 A macOS menu-bar push-to-talk dictation app with **free** cloud-based speech recognition.  
 Fork of [qwenwishper](https://github.com/hukopo/qwenwishper) — replaces all local model inference with lightweight API calls.
 
+### What's new in 2.1
+
+- **Right Option Hotkey** — the global shortcut is now the Right Option (⌥) key, natively supporting both press-and-hold (walkie-talkie mode) and click-to-toggle interactions.
+- **Perfected Text Injection** — completely rewritten paste mechanism for flawless support in Electron/Chromium apps (Obsidian, Chrome, IDEs) using native keystroke simulation.
+- **UI Polish** — floating status panel now dynamically adapts to localized text lengths without truncating.
+
 ### What's new in 2.0
 
 - **System audio capture** — transcribe anything playing on your Mac, not just the microphone
@@ -16,11 +22,12 @@ Fork of [qwenwishper](https://github.com/hukopo/qwenwishper) — replaces all lo
 - **Transcription history** — every result is saved and browsable in a floating history panel
 - **Result window** — system audio and file transcriptions open in a dedicated HUD window
 - **macOS 26 (Tahoe) fixes** — panel lifecycle crash resolved, SCStream false-negative permission workaround, silent-audio dropout detection
-- **Hotkey parity** — ⌘⇧Space starts and stops recording in both Microphone and System Audio modes
+- **Hotkey parity** — the global hotkey triggers both Microphone and System Audio modes
 
 ### Features
 
-- **Push-to-talk** via ⌘⇧Space global hotkey
+- **Push-to-talk** via **Right Option (⌥)** key
+- **Flexible activation**: Supports both press-and-hold (release to transcribe) and click-to-toggle modes
 - **Two audio sources:**
   - 🎙 **Microphone** — records your voice and types the result into the focused app
   - 🔊 **System Audio** — captures everything playing on the Mac via ScreenCaptureKit
@@ -30,7 +37,7 @@ Fork of [qwenwishper](https://github.com/hukopo/qwenwishper) — replaces all lo
 - **File transcription** — transcribe any MP3, M4A, WAV, FLAC, MP4, MOV, and more
 - **AI text rewriting** — cleanup, punctuation fix, or translate-to-English via Gemini
 - **Read aloud** — optionally speak back the transcribed text using the system TTS voice
-- **Auto-paste** into the focused app (Accessibility API with clipboard fallback)
+- **Auto-paste** into the focused app (Native Cmd+V simulation for maximum compatibility)
 - **Transcription history** — browse, copy, and re-open any past result
 - **Localized UI** — English, Russian, German, French, Spanish, Japanese, Chinese, Korean, Italian, Hindi
 - No local model downloads, no GPU required
@@ -79,8 +86,8 @@ swift run WhisperFly
 
 | Action | Result |
 |---|---|
-| Press **⌘⇧Space** | Start recording (mic or system audio, whichever is selected) |
-| Press **⌘⇧Space** again | Stop and transcribe |
+| Press & Hold **Right ⌥ (Option)** | Start recording while held, transcribe on release |
+| Click **Right ⌥ (Option)** | Toggle recording on/off (click to start, click to stop) |
 | Click **Transcribe File…** | Pick an audio/video file — result goes to clipboard |
 | Click **History** | Browse all past transcriptions |
 | Switch source in menu | Toggle between Microphone and System Audio |
@@ -162,7 +169,7 @@ Sources/WhisperFly/
 │   ├── GeminiTranscriber.swift         # Gemini transcription backend
 │   ├── GroqWhisperRecognizer.swift     # Groq Whisper transcription backend
 │   ├── HotkeyMonitor.swift             # Global ⌘⇧Space hotkey (Carbon)
-│   └── PasteService.swift              # Text injection (Accessibility API + clipboard fallback)
+│   └── PasteService.swift              # Text injection (Native Cmd+V simulation)
 └── Views/
     ├── FloatingStatusView.swift
     ├── HistoryView.swift
@@ -178,6 +185,12 @@ Sources/WhisperFly/
 Приложение для macOS — диктовка нажатием клавиши с **бесплатным** облачным распознаванием речи.  
 Форк [qwenwishper](https://github.com/hukopo/qwenwishper) — вся локальная модельная инференция заменена лёгкими API-вызовами.
 
+### Что нового в 2.1
+
+- **Новая горячая клавиша** — для записи теперь используется Правый Option (⌥). Поддерживается как режим рации (зажать и говорить), так и режим переключателя (кликнуть для старта/стопа).
+- **Идеальная вставка текста** — полностью переписан механизм вставки. Теперь он работает безупречно во всех Electron и Chromium приложениях (Chrome, Obsidian, IDE) благодаря нативной имитации нажатий.
+- **Улучшения UI** — плавающая панель статуса больше не обрезает длинный текст на разных языках и не перехватывает случайные клики.
+
 ### Что нового в 2.0
 
 - **Захват системного звука** — транскрибируйте всё, что звучит на Mac, а не только микрофон
@@ -185,11 +198,12 @@ Sources/WhisperFly/
 - **История транскрипций** — все результаты сохраняются и доступны в плавающей панели истории
 - **Окно результата** — системный звук и файлы открывают результат в отдельном HUD-окне
 - **Исправления для macOS 26 (Tahoe)** — устранён крэш панели, обход ложных отказов прав ScreenCaptureKit, детектирование тихой записи
-- **Единая горячая клавиша** — ⌘⇧Space запускает и останавливает запись в обоих режимах: микрофон и системный звук
+- **Единая горячая клавиша** — один и тот же хоткей запускает запись в обоих режимах: микрофон и системный звук
 
 ### Возможности
 
-- **Запись нажатием клавиши** через глобальное сочетание ⌘⇧Space
+- **Активация записи** через клавишу **Правый Option (⌥)**
+- **Два режима работы**: зажмите клавишу (режим рации) или просто кликните для переключения
 - **Два источника звука:**
   - 🎙 **Микрофон** — записывает голос и вставляет текст в активное поле ввода
   - 🔊 **Системный звук** — захватывает всё, что играет на Mac, через ScreenCaptureKit
@@ -199,7 +213,7 @@ Sources/WhisperFly/
 - **Транскрипция файлов** — MP3, M4A, WAV, FLAC, MP4, MOV и другие форматы
 - **AI-переформулировка текста** — исправление, пунктуация или перевод на английский через Gemini
 - **Прочитать вслух** — озвучить распознанный текст системным голосом TTS
-- **Автовставка** в активное поле ввода (Accessibility API, при неудаче — через буфер обмена)
+- **Автовставка** в активное поле ввода (через надежную имитацию Cmd+V для максимальной совместимости)
 - **История транскрипций** — просматривайте, копируйте и заново открывайте любой прошлый результат
 - **Локализованный интерфейс** — английский, русский, немецкий, французский, испанский, японский, китайский, корейский, итальянский, хинди
 - Не требует загрузки локальных моделей и GPU
@@ -248,8 +262,8 @@ swift run WhisperFly
 
 | Действие | Результат |
 |---|---|
-| Нажать **⌘⇧Space** | Начать запись (микрофон или системный звук — в зависимости от выбора) |
-| Нажать **⌘⇧Space** ещё раз | Остановить и транскрибировать |
+| Удерживать **Правый ⌥ (Option)** | Запись идет пока клавиша нажата, отпускание запускает транскрипцию |
+| Кликнуть **Правый ⌥ (Option)** | Включение/выключение записи по клику |
 | Нажать **Transcribe File…** | Выбрать аудио/видеофайл — результат идёт в буфер обмена |
 | Нажать **History** | История всех транскрипций |
 | Переключить источник в меню | Переключиться между микрофоном и системным звуком |
@@ -331,7 +345,7 @@ Sources/WhisperFly/
 │   ├── GeminiTranscriber.swift         # Бэкенд транскрипции Gemini
 │   ├── GroqWhisperRecognizer.swift     # Бэкенд транскрипции Groq Whisper
 │   ├── HotkeyMonitor.swift             # Глобальная клавиша ⌘⇧Space (Carbon)
-│   └── PasteService.swift              # Вставка текста (Accessibility API + буфер обмена)
+│   └── PasteService.swift              # Вставка текста (Надежная имитация Cmd+V)
 └── Views/
     ├── FloatingStatusView.swift
     ├── HistoryView.swift
