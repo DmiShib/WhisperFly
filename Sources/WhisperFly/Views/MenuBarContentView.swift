@@ -242,6 +242,7 @@ struct MenuBarContentView: View {
                 // Bottom actions
                 HStack {
                     Button(L("menu.settings", "Settings…")) {
+                        NSApp.activate(ignoringOtherApps: true)
                         openSettings()
                     }
                     .font(.caption)
