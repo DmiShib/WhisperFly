@@ -20,10 +20,10 @@ final class FloatingPanel {
         // First-time creation
         let view = FloatingStatusView(controller: controller)
         let hosting = NSHostingView(rootView: view)
-        hosting.frame = NSRect(x: 0, y: 0, width: 180, height: 40)
+        hosting.frame = NSRect(x: 0, y: 0, width: 650, height: 60)
 
         let p = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 180, height: 40),
+            contentRect: NSRect(x: 0, y: 0, width: 650, height: 60),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -35,6 +35,7 @@ final class FloatingPanel {
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.isMovableByWindowBackground = false
         p.isReleasedWhenClosed = false
+        p.ignoresMouseEvents = true
         p.contentView = hosting
 
         self.panel = p
@@ -111,6 +112,12 @@ final class FloatingPanel {
 
         var rect = CGRect.zero
         guard AXValueGetValue(bounds as! AXValue, .cgRect, &rect) else { return nil }
+
+        // Electron/Chromium apps often return (0,0) or an empty rect when they
+        // can't determine the caret position. Ignore these to trigger the fallback.
+        if rect.origin == .zero || rect.isEmpty || rect.width == 0 || rect.height == 0 {
+            return nil
+        }
 
         // Convert from screen coordinates (top-left origin) to AppKit (bottom-left origin)
         if let screen = NSScreen.main {

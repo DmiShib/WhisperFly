@@ -8,11 +8,13 @@ struct FloatingStatusView: View {
             statusIcon
             statusLabel
         }
+        .fixedSize()
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().stroke(borderColor.opacity(0.5), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
+        .frame(width: 650, height: 60)
     }
     
     @ViewBuilder
