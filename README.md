@@ -11,6 +11,62 @@ speak, let go — polished text appears in whatever app you are typing in.
 Fork of [qwenwishper](https://github.com/hukopo/qwenwishper) — replaces all local
 model inference with lightweight API calls.
 
+### This fork
+
+Personal fork of [dandysuper/WhisperFly](https://github.com/dandysuper/WhisperFly),
+kept in sync with it. Changes on top of upstream 3.1:
+
+- **Right ⌥ shortcut** — the right Option key on its own dictates, like fn. Left ⌥
+  keeps working as a normal modifier; ⌥+key combinations do not start a recording.
+- **Hold-to-talk is push-to-talk** — the recording runs only while the key is
+  held. A quick tap (under 0.45 s) is ignored: no pill, no sound, no error.
+  With hold-to-talk off, a press toggles recording as before.
+- **Errors are short notifications** — shown on the pill for 4 s, then hidden.
+  Nothing to dismiss, no leftover error in the menu.
+- **Pasting works in Electron apps and browsers** — "Always paste (⌘V)" is the
+  default, and ⌘V is sent as a normal keystroke instead of to a process ID,
+  which Obsidian, Chrome and similar apps ignored.
+- **Pill placement** — when an app reports no caret position, the pill goes to
+  the bottom of the screen instead of the screen corner.
+- **Packaged app finds its localizations** — no crash when the build folder is
+  gone.
+- **Updates come from this fork** — the updater checks the repository the app
+  was built from, so it never replaces this build with the upstream one.
+
+#### Build, sign and install
+
+macOS ties Accessibility and Microphone permissions to the app's signature. An
+ad-hoc signed build changes it on every rebuild, so permissions are lost each
+time. A free self-signed certificate fixes that.
+
+```bash
+./scripts/setup-signing.sh   # once per Mac: creates "WhisperFly Local Signing"
+./scripts/install.sh         # every time: build, move to /Applications, launch
+```
+
+- `setup-signing.sh` puts a self-signed code-signing certificate in the login
+  keychain. Nothing goes into the repository. No Apple account or password.
+  Remove it with `security delete-identity -c "WhisperFly Local Signing"`.
+- `install.sh` runs `build-app.sh` (signs with that certificate when present),
+  quits WhisperFly and *moves* the app to `/Applications` — two copies with the
+  same bundle id make macOS relaunch the wrong one. If the signature changed, it
+  resets the old permissions and opens **Privacy & Security → Accessibility**:
+  switch WhisperFly on and restart it. Otherwise it prints "Permissions kept".
+- The first signing may ask for keychain access — choose **Always Allow**.
+- `./scripts/reset-permissions.sh` removes all of WhisperFly's permissions
+  (`tccutil reset All`) when something is stuck.
+
+Accessibility cannot be granted by a script — macOS only lets the user switch it
+on. With the certificate this is needed once, not after every build.
+
+#### Syncing with upstream
+
+```bash
+git remote add upstream https://github.com/dandysuper/WhisperFly.git   # once
+git fetch upstream
+git merge upstream/master
+```
+
 ### What's new in 3.1
 
 - **Runs on older Macs** — the minimum is now **macOS 13 Ventura** (was 14), and
@@ -142,7 +198,7 @@ OPENROUTER_API_KEY=sk-or-v1-xxx
 | Action | Result |
 |---|---|
 | Hold **fn**, speak, release | Dictate from the microphone into the focused app |
-| Tap **fn**, speak, tap **fn** | Same, hands-free |
+| Tap **fn**, speak, tap **fn** | Same, hands-free (with hold-to-talk off) |
 | **Esc** | Cancel recording or transcription |
 | Menu → record button | Record from the selected source (microphone or system audio) |
 | Menu → **File…**, or drop a file on the menu | Transcribe a file — result goes to the clipboard |
@@ -282,6 +338,64 @@ work is in [docs/permissions-audit.md](docs/permissions-audit.md).
 Форк [qwenwishper](https://github.com/hukopo/qwenwishper) — вся локальная
 инференция моделей заменена лёгкими API-вызовами.
 
+### Этот форк
+
+Личный форк [dandysuper/WhisperFly](https://github.com/dandysuper/WhisperFly),
+синхронизируется с ним. Изменения поверх версии 3.1:
+
+- **Клавиша правый ⌥** — правый Option сам по себе запускает диктовку, как fn.
+  Левый ⌥ работает как обычно; сочетания ⌥+клавиша запись не запускают.
+- **Удержание — только удержание** — запись идёт, пока клавиша зажата. Короткое
+  нажатие (меньше 0,45 с) игнорируется: ни плашки, ни звука, ни ошибки. С
+  выключенным «Hold to talk» нажатие включает и выключает запись, как раньше.
+- **Ошибки — короткие уведомления** — видны на плашке 4 с и скрываются сами.
+  Ничего не нужно закрывать, в меню ошибка не остаётся.
+- **Вставка работает в Electron-приложениях и браузерах** — по умолчанию стоит
+  «Always paste (⌘V)», а ⌘V отправляется как обычное нажатие, а не процессу по
+  PID — Obsidian, Chrome и похожие приложения такое игнорировали.
+- **Положение плашки** — если приложение не сообщает позицию курсора, плашка
+  встаёт внизу экрана, а не в углу.
+- **Собранное приложение находит локализации** — нет падения, если папки сборки
+  уже нет.
+- **Обновления из этого форка** — обновлятор проверяет репозиторий, из которого
+  собрано приложение, и не заменит сборку версией оригинала.
+
+#### Сборка, подпись и установка
+
+macOS привязывает разрешения «Универсальный доступ» и «Микрофон» к подписи
+приложения. Ad-hoc-подпись меняется при каждой сборке, и разрешения слетают.
+Это решает бесплатный самоподписанный сертификат.
+
+```bash
+./scripts/setup-signing.sh   # один раз на Mac: создаёт «WhisperFly Local Signing»
+./scripts/install.sh         # каждый раз: сборка, перенос в /Applications, запуск
+```
+
+- `setup-signing.sh` кладёт самоподписанный сертификат для подписи кода в связку
+  ключей «вход». В репозиторий ничего не попадает. Apple-аккаунт и пароль не
+  нужны. Удалить: `security delete-identity -c "WhisperFly Local Signing"`.
+- `install.sh` запускает `build-app.sh` (он подписывает этим сертификатом, если
+  он есть), закрывает WhisperFly и *переносит* приложение в `/Applications` —
+  при двух копиях с одним bundle id macOS может перезапустить не ту. Если подпись
+  изменилась, скрипт сбрасывает старые разрешения и открывает
+  **Конфиденциальность и безопасность → Универсальный доступ**: включите там
+  WhisperFly и перезапустите его. Иначе пишет «Permissions kept».
+- При первой подписи macOS может спросить доступ к связке ключей — нажмите
+  **«Всегда разрешать»**.
+- `./scripts/reset-permissions.sh` удаляет все разрешения WhisperFly
+  (`tccutil reset All`), если что-то зависло.
+
+Скрипт не может выдать «Универсальный доступ» — macOS разрешает включить его
+только пользователю. С сертификатом это нужно один раз, а не после каждой сборки.
+
+#### Синхронизация с оригиналом
+
+```bash
+git remote add upstream https://github.com/dandysuper/WhisperFly.git   # один раз
+git fetch upstream
+git merge upstream/master
+```
+
 ### Что нового в 3.1
 
 - **Работает на старых Mac** — минимальная версия теперь **macOS 13 Ventura**
@@ -417,7 +531,7 @@ OPENROUTER_API_KEY=sk-or-v1-xxx
 | Действие | Результат |
 |---|---|
 | Удерживать **fn**, говорить, отпустить | Диктовка с микрофона в активное приложение |
-| Нажать **fn**, говорить, нажать **fn** | То же, без удержания |
+| Нажать **fn**, говорить, нажать **fn** | То же, без удержания (при выключенном «Hold to talk») |
 | **Esc** | Отменить запись или расшифровку |
 | Меню → кнопка записи | Запись с выбранного источника (микрофон или системный звук) |
 | Меню → **Файл…** или перетащить файл в меню | Расшифровать файл — результат в буфере обмена |
