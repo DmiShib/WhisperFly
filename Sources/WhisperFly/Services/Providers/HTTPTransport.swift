@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import os.log
 
 private let log = Logger(subsystem: "com.whisperfly", category: "HTTP")
@@ -8,7 +9,8 @@ private let log = Logger(subsystem: "com.whisperfly", category: "HTTP")
 /// Centralising transport gives every provider the same behaviour:
 ///
 /// - a dedicated session with sane timeouts (the shared session waits up to
-///   seven days for a resource, which turned a dead network into a frozen pill);
+///   seven days for a resource, which turned a dead network into a frozen pill),
+///   replaced whenever the network changes (see `NetworkFreshSession`);
 /// - one automatic retry for a short rate-limit window, a 5xx or a dropped
 ///   connection, which covers the common transient failure without surprising
 ///   the user with long waits;
@@ -16,14 +18,16 @@ private let log = Logger(subsystem: "com.whisperfly", category: "HTTP")
 ///   extracted from its JSON error body.
 enum HTTPTransport {
 
-    static let session: URLSession = {
+    private static let sessionHolder = NetworkFreshSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 60
         configuration.timeoutIntervalForResource = 300
         configuration.waitsForConnectivity = false
         configuration.httpAdditionalHeaders = ["User-Agent": "WhisperFly/\(BuildInfo.version) (macOS)"]
         return URLSession(configuration: configuration)
-    }()
+    }
+
+    static var session: URLSession { sessionHolder.current }
 
     /// The longest `retry-after` worth waiting for before giving up to fallback.
     private static let maxAutomaticWait: TimeInterval = 6
@@ -199,5 +203,49 @@ struct MultipartForm {
     mutating func finish() -> Data {
         body.append(Data("--\(boundary)--\r\n".utf8))
         return body
+    }
+}
+
+/// A URLSession that is thrown away and rebuilt whenever the network path
+/// changes — a VPN going up or down, Wi‑Fi switching.
+///
+/// A session keeps connections and cookies (Cloudflare's included) alive for
+/// reuse. After a VPN toggle those still belonged to the old route, and Groq
+/// answered every request with "403 Forbidden" until the app was restarted.
+/// A fresh session after each change starts clean on the new route.
+final class NetworkFreshSession: @unchecked Sendable {
+    private let make: @Sendable () -> URLSession
+    private let lock = NSLock()
+    private var session: URLSession
+    private let monitor = NWPathMonitor()
+    /// The monitor reports the current path once on start; that is not a change.
+    private var sawInitialPath = false
+
+    init(make: @escaping @Sendable () -> URLSession) {
+        self.make = make
+        self.session = make()
+        monitor.pathUpdateHandler = { [weak self] _ in self?.networkChanged() }
+        monitor.start(queue: DispatchQueue(label: "com.whisperfly.network-path"))
+    }
+
+    var current: URLSession {
+        lock.lock()
+        defer { lock.unlock() }
+        return session
+    }
+
+    private func networkChanged() {
+        lock.lock()
+        guard sawInitialPath else {
+            sawInitialPath = true
+            lock.unlock()
+            return
+        }
+        let old = session
+        session = make()
+        lock.unlock()
+        // Requests already in flight finish on the old session.
+        old.finishTasksAndInvalidate()
+        log.info("Network changed — started a fresh HTTP session")
     }
 }
