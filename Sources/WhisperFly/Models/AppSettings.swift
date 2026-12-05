@@ -26,7 +26,9 @@ struct AppSettings: Codable, Sendable, Equatable {
     /// Holding the shortcut records until release; a quick tap toggles.
     var holdToTalkEnabled: Bool = true
     var soundEffectsEnabled: Bool = true
-    var insertionMethod: InsertionMethod = .automatic
+    /// Paste by default: Accessibility writes "succeed" in many Electron apps
+    /// without actually changing the text.
+    var insertionMethod: InsertionMethod = .paste
     var readAloudEnabled: Bool = false
     /// Use the pre-macOS 26 materials even where Liquid Glass is available.
     var classicMaterials: Bool = false

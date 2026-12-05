@@ -173,8 +173,9 @@ final class PasteService: TextInjector, Sendable {
 
     // MARK: - Clipboard Insert
 
-    /// Paste via clipboard + simulated Cmd+V. Always targets the specific PID when
-    /// available so the keystroke is delivered to the correct process.
+    /// Paste via clipboard + simulated Cmd+V. The keystroke goes to the frontmost
+    /// app, so the caller must activate the target app first. `targetPID` is
+    /// only logged.
     func clipboardInsert(_ text: String, targetPID: pid_t? = nil) throws {
         log.info("clipboardInsert: text length=\(text.count), pid=\(targetPID.map { String($0) } ?? "nil")")
         let pasteboard = NSPasteboard.general
@@ -205,15 +206,13 @@ final class PasteService: TextInjector, Sendable {
             keyDown?.flags = .maskCommand
             keyUp?.flags   = .maskCommand
 
-            if let pid = targetPID {
-                log.info("Posting Cmd+V to PID \(pid)")
-                keyDown?.postToPid(pid)
-                keyUp?.postToPid(pid)
-            } else {
-                log.info("Posting Cmd+V to HID tap")
-                keyDown?.post(tap: .cghidEventTap)
-                keyUp?.post(tap: .cghidEventTap)
-            }
+            // Always post to the HID tap, like a real keystroke. The caller has
+            // already activated the target app. `postToPid` is ignored by many
+            // Electron apps and browsers (Obsidian, Chrome, VS Code forks), so
+            // the text silently never arrived there.
+            log.info("Posting Cmd+V to HID tap")
+            keyDown?.post(tap: .cghidEventTap)
+            keyUp?.post(tap: .cghidEventTap)
             posted = true
         }
 
