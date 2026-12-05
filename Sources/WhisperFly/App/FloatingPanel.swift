@@ -104,6 +104,11 @@ final class FloatingPanel {
 
         var rect = CGRect.zero
         guard AXValueGetValue(bounds as! AXValue, .cgRect, &rect), rect.width < 2000, rect.height < 400 else { return nil }
+        // Electron/Chromium apps answer (0,0) or a zero-height rect when they do
+        // not know the caret. Treat that as "unknown" so the pill falls back to
+        // bottom-centre instead of jumping to the corner of the primary screen.
+        // A zero *width* is fine: that is a normal insertion point.
+        guard rect.origin != .zero, rect.height > 0 else { return nil }
         // AX coordinates are rooted at the top-left of the primary screen.
         return ScreenPlacement.appKitRect(fromAXRect: rect)
     }
