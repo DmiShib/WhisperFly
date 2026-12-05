@@ -1,17 +1,10 @@
 import Foundation
 
-private let resourceBundle: Bundle = {
-    let bundleName = "WhisperFly_WhisperFly"
-    if let bundleURL = Bundle.main.url(forResource: bundleName, withExtension: "bundle"),
-       let bundle = Bundle(url: bundleURL) {
-        return bundle
-    }
-    return Bundle.main
-}()
-
-/// Resolves localized strings. Falls back to Bundle.main if the SPM bundle is missing.
+/// Resolves localized strings from the SwiftPM module bundle (WhisperFly_WhisperFly.bundle).
+/// SwiftPM places resources in a sub-bundle, not in Bundle.main, so we must
+/// always pass `bundle: .module` when looking up strings.
 func L(_ key: String, _ defaultValue: String = "") -> String {
-    resourceBundle.localizedString(forKey: key, value: defaultValue, table: nil)
+    Bundle.module.localizedString(forKey: key, value: defaultValue, table: nil)
 }
 
 func L(_ key: String, _ defaultValue: String = "", _ args: CVarArg...) -> String {
