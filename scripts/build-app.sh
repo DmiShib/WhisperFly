@@ -24,6 +24,8 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_BUNDLE="$REPO_ROOT/WhisperFly.app"
 ENTITLEMENTS="$REPO_ROOT/WhisperFly.entitlements"
 SIGN_APP_SCRIPT="$REPO_ROOT/scripts/sign-app.sh"
+# Self-signed identity created by scripts/setup-signing.sh.
+LOCAL_IDENTITY="WhisperFly Local Signing"
 INFO_PLIST_TEMPLATE="$REPO_ROOT/scripts/Info.plist"
 ICON_SOURCE="$REPO_ROOT/Sources/WhisperFly/Resources/AppIcon.icns"
 
@@ -153,12 +155,21 @@ if [[ $DO_SIGN -eq 1 ]]; then
         echo "==> Signing with the stable designated requirement..."
         "$SIGN_APP_SCRIPT" --app "$APP_BUNDLE" --entitlements "$ENTITLEMENTS" \
             $([[ "${WHISPERFLY_REQUIRE_DISTRIBUTION:-}" = "1" ]] && echo --require-distribution)
+    elif security find-identity -p codesigning 2>/dev/null | grep -q "\"$LOCAL_IDENTITY\""; then
+        # Self-signed certificate from scripts/setup-signing.sh. It is not
+        # trusted, so `find-identity -v` above skips it, but codesign uses it
+        # fine. The default designated requirement is "bundle id + this
+        # certificate", stable across rebuilds, so permissions are kept.
+        echo "==> Signing with \"$LOCAL_IDENTITY\"..."
+        codesign --force --sign "$LOCAL_IDENTITY" --entitlements "$ENTITLEMENTS" \
+            --options runtime "$APP_BUNDLE"
     else
         # Ad-hoc keeps a build runnable, but macOS keys permission grants to the
         # exact binary, so every rebuild resets Microphone/Screen Recording/
         # Accessibility until the app is signed with a real certificate.
         echo "WARN: no signing identity found — falling back to ad-hoc." >&2
         echo "WARN: permissions will reset on the next rebuild." >&2
+        echo "WARN: run ./scripts/setup-signing.sh once to keep them." >&2
         codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP_BUNDLE"
     fi
 fi
