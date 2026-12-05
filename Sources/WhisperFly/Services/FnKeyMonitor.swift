@@ -4,7 +4,51 @@ import os.log
 
 private let log = Logger(subsystem: "com.whisperfly", category: "FnKey")
 
-/// Watches the Fn (🌐) key on its own, for Fn-only dictation.
+/// A modifier key that dictates on its own: how to recognise it in
+/// `flagsChanged` events, and which other modifiers turn a press into a chord.
+struct ModifierKey: Equatable {
+    /// Key codes the key reports in `flagsChanged`.
+    let keyCodes: Set<UInt16>
+    /// Bit in the *raw* modifier flags that is set while the key is down.
+    /// Device-dependent bits tell right ⌥ apart from left ⌥.
+    let downMask: UInt
+    /// Modifiers that, held together with the key, make a chord.
+    let chordModifiers: NSEvent.ModifierFlags
+
+    /// Fn / 🌐.
+    static let fn = ModifierKey(
+        keyCodes: [UInt16(kVK_Function), 179],
+        downMask: NSEvent.ModifierFlags.function.rawValue,
+        chordModifiers: [.command, .shift, .option, .control]
+    )
+
+    /// Right ⌥ only. `NX_DEVICERALTKEYMASK` (0x40) is set for the right key,
+    /// so left ⌥ keeps working as a normal modifier.
+    static let rightOption = ModifierKey(
+        keyCodes: [UInt16(kVK_RightOption)],
+        downMask: 0x40,
+        chordModifiers: [.command, .shift, .control]
+    )
+
+    /// The key behind a lone-modifier preset, or `nil` for key combinations.
+    init?(preset: AppSettings.HotkeyPreset) {
+        switch preset {
+        case .fn:          self = .fn
+        case .rightOption: self = .rightOption
+        default:           return nil
+        }
+    }
+
+    private init(keyCodes: Set<UInt16>, downMask: UInt, chordModifiers: NSEvent.ModifierFlags) {
+        self.keyCodes = keyCodes
+        self.downMask = downMask
+        self.chordModifiers = chordModifiers
+    }
+}
+
+/// Watches the Fn (🌐) key on its own, for Fn-only dictation. The same logic
+/// serves any lone modifier (right ⌥) through `key`; the comments below say
+/// "Fn" for whichever key is watched.
 ///
 /// Carbon's `RegisterEventHotKey` needs a real key, so a lone modifier like Fn
 /// is observed through `flagsChanged` events instead. Global key-event monitors
@@ -24,6 +68,8 @@ final class FnKeyMonitor {
     var onRelease: ((_ wasChord: Bool) -> Void)?
     /// Fn turned out to be part of a key combination.
     var onChord: (() -> Void)?
+    /// The watched key. Set it while stopped.
+    var key: ModifierKey = .fn
 
     private var monitors: [Any] = []
     private var isFnDown = false
@@ -34,10 +80,6 @@ final class FnKeyMonitor {
     private(set) var installedWhileTrusted = false
 
     var isRunning: Bool { !monitors.isEmpty }
-
-    /// Key codes the Fn / Globe key reports in `flagsChanged`.
-    private static let fnKeyCodes: Set<UInt16> = [UInt16(kVK_Function), 179]
-    private static let otherModifiers: NSEvent.ModifierFlags = [.command, .shift, .option, .control]
 
     func start() {
         guard monitors.isEmpty else { return }
@@ -83,17 +125,17 @@ final class FnKeyMonitor {
     private func handleFlags(_ event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
 
-        guard Self.fnKeyCodes.contains(event.keyCode) else {
+        guard key.keyCodes.contains(event.keyCode) else {
             // Another modifier changed while Fn is held: a chord such as Fn+⌘.
-            if isFnDown && !flags.intersection(Self.otherModifiers).isEmpty { markChord() }
+            if isFnDown && !flags.intersection(key.chordModifiers).isEmpty { markChord() }
             return
         }
 
-        let fnPressed = flags.contains(.function)
+        let fnPressed = event.modifierFlags.rawValue & key.downMask != 0
         if fnPressed && !isFnDown {
             isFnDown = true
             // Fn added on top of a held modifier is a chord from the start.
-            isChord = !flags.intersection(Self.otherModifiers).isEmpty
+            isChord = !flags.intersection(key.chordModifiers).isEmpty
             if !isChord { onPress?() }
         } else if !fnPressed && isFnDown {
             isFnDown = false

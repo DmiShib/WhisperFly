@@ -303,8 +303,11 @@ final class AppController: ObservableObject {
 
     private func reregisterHotkeyIfNeeded() {
         guard registeredHotkey != settings.hotkey else { return }
-        if settings.hotkey.isFunctionKey {
+        if let key = ModifierKey(preset: settings.hotkey) {
             hotkeyMonitor.unregisterShortcut()
+            // Restart so a switch between fn and right ⌥ takes the new key.
+            fnMonitor.stop()
+            fnMonitor.key = key
             fnMonitor.start()
             registeredHotkey = settings.hotkey
             hotkeyError = nil

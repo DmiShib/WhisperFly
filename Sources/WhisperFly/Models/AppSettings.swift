@@ -193,10 +193,11 @@ struct AppSettings: Codable, Sendable, Equatable {
         // 3.0 moved dictation to the Fn key. Settings written by 2.x (they have
         // no `transcriptionProvider`) always stored a chord, because that was the
         // only option, so they are switched once; a choice made in 3.0 sticks.
+        // Right ⌥ is the exception: only the 2.x fork offered it, and it was
+        // picked on purpose, so it is kept.
         let writtenBy2x = !container.contains(.transcriptionProvider)
-        hotkey = writtenBy2x
-            ? .fn
-            : Self.decodeEnum(container, .hotkey, fallback: d.hotkey, HotkeyPreset.fromPersisted)
+        let storedHotkey = Self.decodeEnum(container, .hotkey, fallback: d.hotkey, HotkeyPreset.fromPersisted)
+        hotkey = writtenBy2x && storedHotkey != .rightOption ? .fn : storedHotkey
         holdToTalkEnabled = Self.decode(container, .holdToTalkEnabled, fallback: d.holdToTalkEnabled)
         soundEffectsEnabled = Self.decode(container, .soundEffectsEnabled, fallback: d.soundEffectsEnabled)
         insertionMethod = Self.decodeEnum(container, .insertionMethod, fallback: d.insertionMethod, InsertionMethod.init(rawValue:))

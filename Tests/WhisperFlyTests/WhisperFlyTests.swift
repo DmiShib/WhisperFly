@@ -48,6 +48,19 @@ struct AppSettingsDecodingTests {
         #expect(settings.rewriteMode == .translate)
     }
 
+    @Test func forkRightOptionSurvives2xMigration() throws {
+        // The 2.x fork stored "Right ⌥"; unlike chords it is not reset to fn.
+        let data = sampleJSON(#"{ "hotkey": "Right ⌥" }"#)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: data)
+        #expect(settings.hotkey == .rightOption)
+        #expect(ModifierKey(preset: .rightOption) == .rightOption)
+        #expect(ModifierKey(preset: .commandShiftSpace) == nil)
+    }
+
+    @Test func pasteIsTheDefaultInsertion() {
+        #expect(AppSettings().insertionMethod == .paste)
+    }
+
     @Test func unknownEnumValuesFallBack() throws {
         let data = sampleJSON("""
         {

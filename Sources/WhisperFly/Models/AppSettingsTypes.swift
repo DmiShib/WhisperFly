@@ -60,10 +60,11 @@ extension AppSettings {
 
     /// The global shortcut that starts and stops recording.
     ///
-    /// `fn` is the Fn / 🌐 key on its own and always dictates from the
-    /// microphone; it is watched by `FnKeyMonitor`. The other cases carry the
-    /// Carbon key code and modifier mask `HotkeyMonitor` registers, and record
-    /// from the selected audio source — they exist for keyboards without Fn.
+    /// `fn` is the Fn / 🌐 key on its own and `rightOption` is the right ⌥ key
+    /// on its own. Both always dictate from the microphone and are watched by
+    /// `FnKeyMonitor` (see `ModifierKey`). The other cases carry the Carbon key
+    /// code and modifier mask `HotkeyMonitor` registers, and record from the
+    /// selected audio source — they exist for keyboards without Fn.
     enum HotkeyPreset: String, Codable, Sendable, CaseIterable, Identifiable {
         case fn
         case commandShiftSpace
@@ -71,10 +72,11 @@ extension AppSettings {
         case commandOptionSpace
         case controlShiftSpace
         case optionSpace
+        case rightOption
 
         var id: String { rawValue }
 
-        /// `true` for the Fn key, which Carbon cannot register.
+        /// `true` for the Fn key specifically (Fn-only hints and conflicts).
         var isFunctionKey: Bool { self == .fn }
 
         /// Virtual key code for the space bar (`kVK_Space`).
@@ -82,7 +84,7 @@ extension AppSettings {
 
         var carbonModifiers: UInt32 {
             switch self {
-            case .fn:                 return 0
+            case .fn, .rightOption:   return 0
             case .commandShiftSpace:  return UInt32(cmdKey | shiftKey)
             case .controlOptionSpace: return UInt32(controlKey | optionKey)
             case .commandOptionSpace: return UInt32(cmdKey | optionKey)
@@ -99,6 +101,7 @@ extension AppSettings {
             case .commandOptionSpace: return "⌘⌥Space"
             case .controlShiftSpace:  return "⌃⇧Space"
             case .optionSpace:        return "⌥Space"
+            case .rightOption:        return "Right ⌥"
             }
         }
 
@@ -111,6 +114,7 @@ extension AppSettings {
             case .commandOptionSpace: return ["⌘", "⌥", "Space"]
             case .controlShiftSpace:  return ["⌃", "⇧", "Space"]
             case .optionSpace:        return ["⌥", "Space"]
+            case .rightOption:        return ["right ⌥"]
             }
         }
 
@@ -124,6 +128,7 @@ extension AppSettings {
             case "⌃⇧Space":                    return .controlShiftSpace
             case "⌥Space":                     return .optionSpace
             case "Fn", "🌐", "globe":           return .fn
+            case "Right ⌥":                    return .rightOption   // the 2.x fork
             default:                           return nil
             }
         }
