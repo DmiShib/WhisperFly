@@ -485,11 +485,11 @@ struct MenuBarContentView: View {
     private var hint: String {
         if controller.settings.hotkey.isFunctionKey {
             return controller.settings.holdToTalkEnabled
-                ? L("menu.hint.fn_hold", "Hold fn to dictate, or tap fn to start and stop · Esc cancels")
+                ? L("menu.hint.fn_hold", "Hold fn to dictate · Esc cancels")
                 : L("menu.hint.fn_toggle", "Tap fn to start and stop dictation · Esc cancels")
         }
         if controller.settings.holdToTalkEnabled {
-            return L("menu.hint.hold", "Hold %@ to talk, or tap to start and stop · Esc cancels", controller.settings.hotkey.displayName)
+            return L("menu.hint.hold", "Hold %@ to talk · Esc cancels", controller.settings.hotkey.displayName)
         }
         return L("menu.hint.toggle", "Press %@ to start and stop · Esc cancels", controller.settings.hotkey.displayName)
     }

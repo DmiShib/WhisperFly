@@ -39,8 +39,8 @@ struct DictationFailure: Equatable {
 ///
 /// Flow changes from 2.x worth knowing about:
 ///
-/// - **Hold or tap.** Holding the shortcut records until release; a quick tap
-///   toggles, as before.
+/// - **Hold or tap.** With hold-to-talk on, the shortcut records only while it
+///   is held, and a quick tap is ignored. With it off, a press toggles.
 /// - **Escape cancels** recording or transcription from any app; the key is only
 ///   claimed while something is in flight.
 /// - **Errors never lock the hotkey.** An error used to leave the pipeline in
@@ -113,6 +113,8 @@ final class AppController: ObservableObject {
     private var recordingStartedByThisPress = false
     /// Fn pressed during a recording: stop on release, unless it becomes a chord.
     private var fnStopsOnRelease = false
+    /// A hold-to-talk press released sooner than this is an accidental tap and
+    /// is dropped without a sound, a pill or an error.
     private static let holdThreshold: TimeInterval = 0.45
 
     /// Incremented whenever a dictation starts or is cancelled; async work from
@@ -335,22 +337,33 @@ final class AppController: ObservableObject {
             recordingStartedByThisPress = false
             finishRecording()
         } else if status.canStartRecording {
-            startRecording()
+            // With hold-to-talk the press may still turn out to be a tap, so the
+            // pill and the chime wait a moment, as they do for Fn.
+            startRecording(deferFeedback: settings.holdToTalkEnabled)
             recordingStartedByThisPress = status == .recording
         }
     }
 
-    /// Releasing after a deliberate hold ends the recording (push-to-talk); a
-    /// quick tap leaves it running until the next press (toggle).
     private func hotkeyReleased() {
         hotkeyIsDown = false
         defer { recordingStartedByThisPress = false }
+        endHoldToTalk()
+    }
+
+    /// Hold-to-talk: the release ends the recording this press started. A
+    /// release before `holdThreshold` was a tap, so the recording is discarded
+    /// silently instead of being sent for transcription. In toggle mode the
+    /// release does nothing and the next press stops the recording.
+    private func endHoldToTalk() {
         guard settings.holdToTalkEnabled,
               recordingStartedByThisPress,
               status == .recording,
-              let downAt = hotkeyDownAt,
-              Date().timeIntervalSince(downAt) >= Self.holdThreshold else { return }
-        finishRecording()
+              let downAt = hotkeyDownAt else { return }
+        if Date().timeIntervalSince(downAt) < Self.holdThreshold {
+            cancelCurrentOperation()
+        } else {
+            finishRecording()
+        }
     }
 
     // MARK: - Fn key
@@ -381,12 +394,7 @@ final class AppController: ObservableObject {
             finishRecording()
             return
         }
-        guard settings.holdToTalkEnabled,
-              recordingStartedByThisPress,
-              status == .recording,
-              let downAt = hotkeyDownAt,
-              Date().timeIntervalSince(downAt) >= Self.holdThreshold else { return }
-        finishRecording()
+        endHoldToTalk()
     }
 
     /// Fn was the modifier of a key combination, not a dictation press.

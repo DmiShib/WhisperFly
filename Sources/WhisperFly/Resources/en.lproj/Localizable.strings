@@ -224,7 +224,7 @@
 "model.note.legacy" = "Previous default";
 "settings.dictation" = "Dictation";
 "settings.hold_to_talk" = "Hold to talk";
-"settings.hold_to_talk.hint" = "Hold the shortcut while speaking and release to transcribe. A quick tap still starts and stops recording.";
+"settings.hold_to_talk.hint" = "Hold the shortcut while speaking and release to transcribe. A quick tap does nothing.";
 "settings.output" = "Output";
 "settings.insertion" = "Insert text";
 "settings.insertion.hint" = "Choose “Always paste” if text does not appear in apps like Slack, VS Code or some browsers.";
@@ -308,7 +308,7 @@
 "onboarding.permissions.title" = "Allow access";
 "onboarding.permissions.body" = "macOS asks for each of these once. Screen Recording is only needed to transcribe system audio.";
 "onboarding.try.title" = "Try it";
-"onboarding.try.body_hold" = "Click in the box, then hold the shortcut, speak, and let go. A quick tap starts and stops recording instead. Esc cancels.";
+"onboarding.try.body_hold" = "Click in the box, then hold the shortcut, speak, and let go. Esc cancels.";
 "onboarding.try.body_toggle" = "Click in the box, press the shortcut, speak, and press it again. Esc cancels.";
 "onboarding.try.placeholder" = "Your words will appear here…";
 "onboarding.back" = "Back";
@@ -331,7 +331,7 @@
 "menu.transcribe_file_short" = "File…";
 "menu.drop_hint" = "You can also drop a file here.";
 "menu.drop_title" = "Drop to transcribe";
-"menu.hint.hold" = "Hold %@ to talk, or tap to start and stop · Esc cancels";
+"menu.hint.hold" = "Hold %@ to talk · Esc cancels";
 "menu.hint.toggle" = "Press %@ to start and stop · Esc cancels";
 "status.needs_setup" = "Needs an API key";
 "rewrite.off_short" = "Off";
@@ -356,10 +356,10 @@
 "fn.conflict.default" = "macOS may also act on the fn key (emoji picker or input source).";
 "fn.conflict.fix" = "Set “Press 🌐 key to” to “Do Nothing” in Keyboard settings.";
 "fn.conflict.open" = "Open Keyboard";
-"menu.hint.fn_hold" = "Hold fn to dictate, or tap fn to start and stop · Esc cancels";
+"menu.hint.fn_hold" = "Hold fn to dictate · Esc cancels";
 "menu.hint.fn_toggle" = "Tap fn to start and stop dictation · Esc cancels";
 "settings.fn.hint" = "fn on its own always dictates from the microphone. WhisperFly needs Accessibility permission to see the key. Combinations like fn+Delete keep working. Built-in and Apple keyboards only — choose a key combination for other keyboards.";
-"onboarding.try.body_fn_hold" = "Click in the box, then hold fn, speak, and let go. A quick tap on fn starts and stops recording instead. Esc cancels.";
+"onboarding.try.body_fn_hold" = "Click in the box, then hold fn, speak, and let go. Esc cancels.";
 "onboarding.try.body_fn_toggle" = "Click in the box, tap fn, speak, and tap fn again. Esc cancels.";
 
 /* WhisperFly 3.1 — Intel and macOS 13+ compatibility */

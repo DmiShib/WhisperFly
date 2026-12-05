@@ -104,7 +104,7 @@ struct GeneralSettingsView: View {
 
                 Toggle(isOn: $controller.settings.holdToTalkEnabled) {
                     Text(L("settings.hold_to_talk", "Hold to talk"))
-                    Text(L("settings.hold_to_talk.hint", "Hold the shortcut while speaking and release to transcribe. A quick tap still starts and stops recording."))
+                    Text(L("settings.hold_to_talk.hint", "Hold the shortcut while speaking and release to transcribe. A quick tap does nothing."))
                 }
             }
 

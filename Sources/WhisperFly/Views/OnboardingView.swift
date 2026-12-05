@@ -230,10 +230,10 @@ struct OnboardingView: View {
                 L("onboarding.try.title", "Try it"),
                 controller.settings.hotkey.isFunctionKey
                     ? (controller.settings.holdToTalkEnabled
-                        ? L("onboarding.try.body_fn_hold", "Click in the box, then hold fn, speak, and let go. A quick tap on fn starts and stops recording instead. Esc cancels.")
+                        ? L("onboarding.try.body_fn_hold", "Click in the box, then hold fn, speak, and let go. Esc cancels.")
                         : L("onboarding.try.body_fn_toggle", "Click in the box, tap fn, speak, and tap fn again. Esc cancels."))
                     : (controller.settings.holdToTalkEnabled
-                        ? L("onboarding.try.body_hold", "Click in the box, then hold the shortcut, speak, and let go. A quick tap starts and stops recording instead. Esc cancels.")
+                        ? L("onboarding.try.body_hold", "Click in the box, then hold the shortcut, speak, and let go. Esc cancels.")
                         : L("onboarding.try.body_toggle", "Click in the box, press the shortcut, speak, and press it again. Esc cancels."))
             )
 
