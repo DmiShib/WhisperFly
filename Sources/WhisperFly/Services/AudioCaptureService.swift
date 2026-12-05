@@ -11,12 +11,15 @@ final class AudioCaptureService: NSObject, AudioCapturing, @unchecked Sendable {
     private var recordingURL: URL?
     private var maxDuration: TimeInterval = 120
     
-    private let recordingsDir: URL = {
+    /// Created on every use, not once at launch: macOS and cleanup tools may
+    /// delete anything in Caches while the app runs, and a missing folder made
+    /// every recording fail with "Failed to start recording" until a restart.
+    private var recordingsDir: URL {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("WhisperFly/Recordings", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
-    }()
+    }
     
     func configure(maxRecordingSeconds: Int) {
         self.maxDuration = TimeInterval(maxRecordingSeconds)
