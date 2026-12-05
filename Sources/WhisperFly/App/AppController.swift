@@ -935,19 +935,25 @@ final class AppController: ObservableObject {
 
     // MARK: - Status plumbing
 
+    /// How long an error stays on the pill. Errors are notifications only:
+    /// nothing to dismiss, nothing left behind in the menu.
+    private static let errorDisplaySeconds: TimeInterval = 4
+
     private func present(failure: DictationFailure) {
         lastFailure = failure
         status = .error(failure.message)
         if settings.soundEffectsEnabled { SoundEffects.play(.error) }
         floatingPanel.show(with: self)
-        finish(hidingAfter: 6, onlyIfError: true)
+        finish(hidingAfter: Self.errorDisplaySeconds, onlyIfError: true)
     }
 
-    /// Returns to idle and hides the pill after `delay`.
+    /// Returns to idle and hides the pill after `delay`. A shown error goes
+    /// with it.
     private func finish(hidingAfter delay: TimeInterval, onlyIfError: Bool = false) {
         hideTask?.cancel()
         if delay <= 0 {
             status = .idle
+            lastFailure = nil
             floatingPanel.hide()
             return
         }
@@ -957,6 +963,7 @@ final class AppController: ObservableObject {
             if onlyIfError && !self.status.isError { return }
             if self.status.canStartRecording {
                 self.status = .idle
+                self.lastFailure = nil
                 self.floatingPanel.hide()
             }
         }

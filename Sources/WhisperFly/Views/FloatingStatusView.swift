@@ -154,8 +154,10 @@ struct FloatingPill: View {
 
     // MARK: - Side buttons
 
+    /// Cancel while something is in flight. An error has no ✕: it hides by
+    /// itself after a few seconds.
     private var showsLeadingButton: Bool {
-        status.isBusy || status.isError
+        status.isBusy
     }
 
     private var leadingButton: some View {
@@ -168,9 +170,7 @@ struct FloatingPill: View {
         }
         .buttonStyle(.plain)
         .liquidGlass(Circle(), interactive: true)
-        .help(status.isError
-              ? L("floating.dismiss", "Dismiss")
-              : L("floating.cancel_hint", "Cancel (Esc)"))
+        .help(L("floating.cancel_hint", "Cancel (Esc)"))
     }
 
     private var stopButton: some View {

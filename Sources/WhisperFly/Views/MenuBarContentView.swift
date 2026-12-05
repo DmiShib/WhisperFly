@@ -163,22 +163,6 @@ struct MenuBarContentView: View {
             }
         }
 
-        if let failure = controller.lastFailure, !controller.status.isBusy {
-            noticeRow(icon: "exclamationmark.triangle.fill", tint: .orange, text: failure.message) {
-                HStack(spacing: 4) {
-                    if let action = failure.action {
-                        Button(actionTitle(action)) { controller.perform(action) }
-                            .glassButton(prominent: true)
-                    }
-                    Button {
-                        controller.dismissFailure()
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
-        }
 
         if case .updateAvailable(let commit) = updates.status {
             noticeRow(icon: "arrow.down.circle.fill", tint: .blue, text: L("menu.update_available", "Update available") + " — " + commit.headline) {
@@ -509,14 +493,6 @@ struct MenuBarContentView: View {
         guard controller.settings.rewriteEnabled else { return L("rewrite.off_short", "Off") }
         let provider = controller.settings.rewriteProvider
         return "\(controller.settings.rewriteMode.localizedName) · \(provider.shortName)"
-    }
-
-    private func actionTitle(_ action: DictationFailure.Action) -> String {
-        switch action {
-        case .retry:          return L("action.retry", "Retry")
-        case .openProviders:  return L("action.add_key", "Add Key")
-        case .openPermission: return L("action.open_settings", "Open Settings")
-        }
     }
 
     /// The permissions whose absence stops the selected source from working.
