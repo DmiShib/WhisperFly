@@ -85,7 +85,10 @@ struct AppSettings: Codable, Sendable, Equatable {
     // MARK: Updates
 
     /// GitHub repository (`owner/name`) whose commits are treated as releases.
-    var updateRepository: String = BuildInfo.defaultRepository
+    /// Defaults to the repository the app was built from (stamped into
+    /// Info.plist from the `origin` remote), so a fork updates from itself
+    /// instead of being replaced by the upstream build.
+    var updateRepository: String = BuildInfo.repository
     var updateBranch: String = BuildInfo.defaultBranch
     /// Optional personal access token — raises the API rate limit and lets a
     /// private fork be checked. Stored in the app's preferences, not the keychain;
@@ -255,7 +258,7 @@ struct AppSettings: Codable, Sendable, Equatable {
         let upgradedWithKey = [groqApiKey, geminiApiKey, openRouterApiKey].contains { !$0.trimmed.isEmpty }
         hasCompletedOnboarding = Self.decode(container, .hasCompletedOnboarding, fallback: upgradedWithKey)
 
-        updateRepository = Self.decode(container, .updateRepository, fallback: BuildInfo.defaultRepository)
+        updateRepository = Self.decode(container, .updateRepository, fallback: BuildInfo.repository)
         updateBranch     = Self.decode(container, .updateBranch, fallback: BuildInfo.defaultBranch)
         updateToken      = Self.decode(container, .updateToken, fallback: "")
         updateSourceCheckoutPath = Self.decode(container, .updateSourceCheckoutPath, fallback: "")
